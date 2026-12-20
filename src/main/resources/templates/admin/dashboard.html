@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Admin CMS &amp; Counter Dashboard</title></head>
+<body>
+<section th:fragment="content" layout:fragment="content">
+  <div class="nav-container">
+    <h2 class="section-heading">Temple Content &amp; Counter Receipt Dashboard</h2>
+    <form th:action="@{/admin/logout}" method="post">
+      <button type="submit" class="btn-gold">Logout</button>
+    </form>
+  </div>
+
+  <div class="login-alert login-alert-error" th:if="${param.error != null && param.error[0] == 'gallery_limit'}">
+    Gallery limit reached (maximum 8 photos). Please delete an old photo before uploading a new one.
+  </div>
+  <div class="login-alert login-alert-error" th:if="${param.error != null && param.error[0] == 'hero_limit'}">
+    Hero slideshow limit reached (maximum 8 photos). Please delete an old hero photo before uploading a new one.
+  </div>
+
+  <!-- 1A. Direct Walk-In Counter Receipt Generator -->
+  <div class="form-panel">
+    <h3>1. Generate Direct Counter Receipt (Manual Amount Entry)</h3>
+    <form th:action="@{/admin/receipts/create-manual}" method="post">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Category</label>
+          <select name="category" required>
+            <option value="SEVA">SEVA</option>
+            <option value="HOMA">HOMA</option>
+            <option value="DONATION">DONATION</option>
+            <option value="ROOM">ROOM</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Seva / Purpose / Room Name</label><input type="text" name="referenceItemName" required maxlength="150" /></div>
+        <div class="form-group"><label>Devotee Full Name</label><input type="text" name="devoteeName" required maxlength="100" /></div>
+        <div class="form-group"><label>Gotra (Optional)</label><input type="text" name="gotra" maxlength="60" /></div>
+        <div class="form-group"><label>Mobile Number</label><input type="tel" name="devoteePhone" required maxlength="15" /></div>
+        <div class="form-group"><label>Scheduled Date</label><input type="date" name="scheduledDate" /></div>
+        <div class="form-group"><label>Received Amount (INR ₹)</label><input type="number" name="amountInr" min="1" max="5000000" required /></div>
+        <div class="form-group">
+          <label>Payment Mode</label>
+          <select name="paymentMode" required>
+            <option value="COUNTER_CASH">Cash at Counter</option>
+            <option value="COUNTER_UPI">UPI Scan at Counter</option>
+            <option value="CHEQUE">Cheque / DD</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Receipt / UPI Ref (Optional)</label><input type="text" name="paymentRef" maxlength="80" /></div>
+      </div>
+      <button type="submit" class="btn-gold">Generate Official PDF Receipt</button>
+    </form>
+  </div>
+
+  <!-- 1B. Devotee Pending Requests & Issued Receipts Ledger -->
+  <div class="form-panel">
+    <h3>2. Devotee Requests &amp; Receipts Ledger (Enter Amount to Approve)</h3>
+    <div class="timing-row" th:each="rc : ${recentReceipts}">
+      <div>
+        <strong th:text="${rc.receiptNumber + ' — ' + rc.referenceItemName}">SVT</strong>
+        <div class="timing-hours" th:text="${rc.devoteeName + ' (' + rc.devoteePhone + ') | Requested: ₹ ' + rc.amountInr + ' | Status: ' + rc.paymentStatus}">Details</div>
+        <div class="timing-hours" th:if="${rc.customFields != null && !rc.customFields.isEmpty()}">
+          <span th:each="entry : ${rc.customFields}" th:text="${entry.key + ': ' + entry.value + '  '}"></span>
+        </div>
+      </div>
+
+      <form class="inline-confirm-form" th:if="${rc.paymentStatus != 'PAID'}"
+            th:action="@{/admin/receipts/{id}/confirm(id=${rc.id})}" method="post">
+        <input type="number" name="receivedAmountInr" th:value="${rc.amountInr}" min="1" required title="Received Amount INR" />
+        <select name="paymentMode">
+          <option value="COUNTER_CASH">Cash</option>
+          <option value="COUNTER_UPI">Counter UPI</option>
+          <option value="CHEQUE">Cheque</option>
+        </select>
+        <input type="text" name="paymentRef" placeholder="Ref / Note (optional)" />
+        <button type="submit" class="btn-gold">Confirm &amp; Generate Receipt</button>
+      </form>
+
+      <div th:if="${rc.paymentStatus == 'PAID'}">
+        <span class="badge-open" th:text="${'PAID (₹ ' + rc.amountInr + ')'}">PAID</span>
+        <a class="btn-gold" th:href="@{/receipts/download/{no}(no=${rc.receiptNumber}, token=${rc.accessToken})}">PDF</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Update Hero Background Image -->
+  <div class="form-panel">
+    <h3>3. Update Home Hero Background Image</h3>
+    <form th:action="@{/admin/hero-background}" method="post" enctype="multipart/form-data">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="heroFile">Select Hero Banner Image (JPEG/PNG/WebP, max 5MB)</label>
+          <input id="heroFile" type="file" name="heroFile" accept="image/jpeg,image/png,image/webp" required />
+        </div>
+      </div>
+      <button type="submit" class="btn-gold">Upload &amp; Set Hero Background</button>
+    </form>
+    <div style="margin-top: 1rem;" th:if="${heroImages != null && !heroImages.isEmpty()}">
+      <div class="timing-row" th:each="img : ${heroImages}">
+        <div class="admin-item-preview">
+          <img class="admin-thumb" th:src="@{/media/hero/{f}(f=${img})}" alt="Hero preview" />
+          <div>
+            <strong>Hero Image</strong>
+            <div class="timing-hours" th:text="${img}">hero.jpg</div>
+          </div>
+        </div>
+        <form th:action="@{/admin/hero-background/delete/{filename}(filename=${img})}" method="post">
+          <button type="submit" class="btn-gold">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3B. Upload Temple Logo (Shown on PDF Receipts) -->
+  <div class="form-panel">
+    <h3>3B. Upload Temple Logo (Appears on Official PDF Receipts)</h3>
+    <form th:action="@{/admin/logo}" method="post" enctype="multipart/form-data">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="logoFile">Select Temple Logo (PNG/JPEG/WebP, max 5MB)</label>
+          <input id="logoFile" type="file" name="logoFile" accept="image/png,image/jpeg,image/webp" required />
+        </div>
+      </div>
+      <button type="submit" class="btn-gold">Upload &amp; Set Temple Logo</button>
+    </form>
+  </div>
+
+  <!-- 3C. Update Temple Name & Contact Details -->
+  <div class="form-panel">
+    <h3>3C. Update Temple Name &amp; Contact Details</h3>
+    <form th:action="@{/admin/settings}" method="post">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="templeName">Temple Name</label>
+          <input id="templeName" type="text" name="templeName" required maxlength="150"
+                 th:value="${site != null ? site['temple_name'] : ''}" />
+        </div>
+        <div class="form-group">
+          <label for="templeTagline">Tagline</label>
+          <input id="templeTagline" type="text" name="templeTagline" maxlength="200"
+                 th:value="${site != null ? site['temple_tagline'] : ''}" />
+        </div>
+        <div class="form-group">
+          <label for="templeAddress">Address</label>
+          <input id="templeAddress" type="text" name="templeAddress" maxlength="250"
+                 th:value="${site != null ? site['temple_address'] : ''}" />
+        </div>
+        <div class="form-group">
+          <label for="templePhone">Phone</label>
+          <input id="templePhone" type="text" name="templePhone" maxlength="40"
+                 th:value="${site != null ? site['temple_phone'] : ''}" />
+        </div>
+      </div>
+      <button type="submit" class="btn-gold">Save Temple Details</button>
+    </form>
+  </div>
+
+  <!-- 4. Add Seva or Homa -->
+  <div class="form-panel">
+    <h3>4. Add New Seva or Homa</h3>
+    <form th:action="@{/admin/offerings/add}" method="post" enctype="multipart/form-data">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Type</label>
+          <select name="offeringType" required>
+            <option value="SEVA">SEVA</option>
+            <option value="HOMA">HOMA</option>
+			<option value="POOJA">POOJA</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Name</label><input type="text" name="name" required /></div>
+        <div class="form-group"><label>Schedule Time</label><input type="text" name="scheduleTime" required /></div>
+        <div class="form-group"><label>Suggested Amount (INR)</label><input type="number" name="amountInr" min="0" required /></div>
+        <div class="form-group"><label>Description</label><input type="text" name="description" /></div>
+        <div class="form-group"><label>Photo (Optional)</label><input type="file" name="imageFile" accept="image/jpeg,image/png,image/webp" /></div>
+      </div>
+      <button type="submit" class="btn-gold">Save Seva / Homa</button>
+    </form>
+    <div style="margin-top: 1rem;" th:if="${!#lists.isEmpty(sevas) || !#lists.isEmpty(homas) || !#lists.isEmpty(poojas)}">
+      <div class="timing-row" th:each="o : ${poojas}">
+        <form class="inline-confirm-form" th:action="@{/admin/offerings/{id}/edit(id=${o.id})}" method="post">
+          <input type="text" name="name" th:value="${o.name}" required maxlength="150" title="Pooja Name" />
+          <input type="text" name="scheduleTime" th:value="${o.scheduleTime}" required title="Schedule Time" />
+          <input type="number" name="amountInr" th:value="${o.amountInr}" min="0" required title="Amount INR" />
+          <button type="submit" class="btn-gold">Save</button>
+        </form>
+        <form th:action="@{/admin/offerings/{id}/delete(id=${o.id})}" method="post">
+          <button type="submit" class="btn-gold">Delete</button>
+        </form>
+      </div>
+      <div class="timing-row" th:each="o : ${sevas}">
+        <form class="inline-confirm-form" th:action="@{/admin/offerings/{id}/edit(id=${o.id})}" method="post">
+          <input type="text" name="name" th:value="${o.name}" required maxlength="150" title="Seva Name" />
+          <input type="text" name="scheduleTime" th:value="${o.scheduleTime}" required title="Schedule Time" />
+          <input type="number" name="amountInr" th:value="${o.amountInr}" min="0" required title="Amount INR" />
+          <button type="submit" class="btn-gold">Save</button>
+        </form>
+        <form th:action="@{/admin/offerings/{id}/delete(id=${o.id})}" method="post">
+          <button type="submit" class="btn-gold">Delete</button>
+        </form>
+      </div>
+      <div class="timing-row" th:each="o : ${homas}">
+        <form class="inline-confirm-form" th:action="@{/admin/offerings/{id}/edit(id=${o.id})}" method="post">
+          <input type="text" name="name" th:value="${o.name}" required maxlength="150" title="Homa Name" />
+          <input type="text" name="scheduleTime" th:value="${o.scheduleTime}" required title="Schedule Time" />
+          <input type="number" name="amountInr" th:value="${o.amountInr}" min="0" required title="Amount INR" />
+          <button type="submit" class="btn-gold">Save</button>
+        </form>
+        <form th:action="@{/admin/offerings/{id}/delete(id=${o.id})}" method="post">
+          <button type="submit" class="btn-gold">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Add Darshan Timing -->
+  <div class="form-panel">
+    <h3>5. Add Darshan Timing</h3>
+    <form th:action="@{/admin/timings/add}" method="post">
+      <div class="form-grid">
+        <div class="form-group"><label>Title</label><input type="text" name="title" required /></div>
+        <div class="form-group"><label>Schedule</label><input type="text" name="scheduleText" required /></div>
+        <div class="form-group">
+          <label>Status</label>
+          <select name="statusLabel"><option value="Open">Open</option><option value="Special">Special</option><option value="Closed">Closed</option></select>
+        </div>
+        <div class="form-group"><label>Order</label><input type="number" name="displayOrder" value="1" min="1" /></div>
+      </div>
+      <button type="submit" class="btn-gold">Add Timing</button>
+    </form>
+    <div style="margin-top: 1rem;" th:if="${!#lists.isEmpty(timings)}">
+      <div class="timing-row" th:each="t : ${timings}">
+        <form class="inline-confirm-form" th:action="@{/admin/timings/{id}/edit(id=${t.id})}" method="post">
+          <input type="text" name="title" th:value="${t.title}" required title="Timing Title" />
+          <input type="text" name="scheduleText" th:value="${t.scheduleText}" required title="Schedule" />
+          <select name="statusLabel">
+            <option value="Open" th:selected="${t.statusLabel == 'Open'}">Open</option>
+            <option value="Special" th:selected="${t.statusLabel == 'Special'}">Special</option>
+            <option value="Closed" th:selected="${t.statusLabel == 'Closed'}">Closed</option>
+          </select>
+          <button type="submit" class="btn-gold">Save</button>
+        </form>
+        <form th:action="@{/admin/timings/{id}/delete(id=${t.id})}" method="post">
+          <button type="submit" class="btn-gold">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Publish Notification -->
+  <div class="form-panel">
+    <h3>6. Publish Temple Notification / Announcement</h3>
+    <form th:action="@{/admin/notifications/add}" method="post">
+      <div class="form-grid">
+        <div class="form-group"><label>Title</label><input type="text" name="title" required /></div>
+        <div class="form-group"><label>Message</label><input type="text" name="message" required /></div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select name="priority"><option value="NORMAL">NORMAL</option><option value="FESTIVAL">FESTIVAL</option><option value="URGENT">URGENT</option></select>
+        </div>
+      </div>
+      <button type="submit" class="btn-gold">Publish Notice</button>
+    </form>
+    <div style="margin-top: 1rem;" th:if="${!#lists.isEmpty(notifications)}">
+      <div class="timing-row" th:each="n : ${notifications}">
+        <div>
+          <strong th:text="${n.title + ' (' + n.priority + ')'}">Notice</strong>
+          <div class="timing-hours" th:text="${n.message}">Message</div>
+        </div>
+        <form th:action="@{/admin/notifications/{id}/delete(id=${n.id})}" method="post">
+          <button type="submit" class="btn-gold">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Add Room Accommodation Type -->
+  <div class="form-panel">
+    <h3>7. Add Room Accommodation Type</h3>
+    <form th:action="@{/admin/rooms/add}" method="post" enctype="multipart/form-data">
+      <div class="form-grid">
+        <div class="form-group"><label>Room Name</label><input type="text" name="roomName" required /></div>
+        <div class="form-group"><label>Max Guests</label><input type="number" name="capacity" min="1" required /></div>
+        <div class="form-group"><label>Tariff / Day (INR)</label><input type="number" name="tariffPerDayInr" min="0" required /></div>
+        <div class="form-group"><label>Total Rooms</label><input type="number" name="totalRooms" min="1" required /></div>
+        <div class="form-group"><label>Description</label><input type="text" name="description" /></div>
+        <div class="form-group"><label>Room Photo</label><input type="file" name="imageFile" accept="image/jpeg,image/png,image/webp" /></div>
+      </div>
+      <button type="submit" class="btn-gold">Add Room Type</button>
+    </form>
+    <div style="margin-top: 1rem;" th:if="${!#lists.isEmpty(rooms)}">
+      <div class="timing-row" th:each="r : ${rooms}">
+        <div>
+          <strong th:text="${r.roomName}">Room</strong>
+          <div class="timing-hours" th:text="${'Capacity: ' + r.capacity + ' | ₹ ' + r.tariffPerDayInr + '/day | Total: ' + r.totalRooms}">Meta</div>
+        </div>
+        <form th:action="@{/admin/rooms/{id}/delete(id=${r.id})}" method="post">
+          <button type="submit" class="btn-gold">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Upload Gallery Photo -->
+  <div class="form-panel">
+    <h3>8. Upload Temple Gallery Photo</h3>
+    <form th:action="@{/admin/gallery/upload}" method="post" enctype="multipart/form-data">
+      <div class="form-grid">
+        <div class="form-group"><label>Photo Title</label><input type="text" name="title" required /></div>
+        <div class="form-group">
+          <label>Category</label>
+          <select name="category"><option value="TEMPLE">TEMPLE</option><option value="UTSAVAM">UTSAVAM</option><option value="HOMA">HOMA</option><option value="DEITY">DEITY</option></select>
+        </div>
+        <div class="form-group"><label>Image File</label><input type="file" name="photoFile" accept="image/jpeg,image/png,image/webp" required /></div>
+      </div>
+      <button type="submit" class="btn-gold">Upload to Gallery</button>
+    </form>
+    <div style="margin-top: 1rem;" th:if="${!#lists.isEmpty(photos)}">
+      <div class="timing-row" th:each="p : ${photos}">
+        <div class="admin-item-preview">
+          <img class="admin-thumb" th:src="@{/media/gallery/{f}(f=${p.imageFilename})}" th:alt="${p.title}" />
+          <div>
+            <strong th:text="${p.title}">Photo</strong>
+            <div class="timing-hours" th:text="${p.category}">Category</div>
+          </div>
+        </div>
+        <form th:action="@{/admin/gallery/{id}/delete(id=${p.id})}" method="post">
+          <button type="submit" class="btn-gold">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Manage Dynamic Custom Fields -->
+  <div class="form-panel">
+    <h3>9. Manage Dynamic Custom Fields (No Schema Restart Needed)</h3>
+    <form th:action="@{/admin/fields/add}" method="post">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Module / Entity Type</label>
+          <select name="entityType" required>
+            <option value="SEVA">SEVA</option>
+            <option value="HOMA">HOMA</option>
+            <option value="DONATION">DONATION</option>
+            <option value="ROOM">ROOM</option>
+            <option value="RECEIPT">RECEIPT</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Field Key (e.g., nakshatra)</label><input type="text" name="fieldKey" required maxlength="64" pattern="[a-zA-Z0-9_]+" /></div>
+        <div class="form-group"><label>Display Label</label><input type="text" name="label" required maxlength="120" /></div>
+        <div class="form-group">
+          <label>Data Type</label>
+          <select name="dataType" required>
+            <option value="TEXT">TEXT</option>
+            <option value="NUMBER">NUMBER</option>
+            <option value="DATE">DATE</option>
+            <option value="SELECT">SELECT (Dropdown)</option>
+            <option value="BOOLEAN">BOOLEAN</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Dropdown Options (comma-separated)</label><input type="text" name="options" placeholder="e.g., Rohini,Ashwini,Bharani" /></div>
+        <div class="form-group"><label>Sort Order</label><input type="number" name="sortOrder" value="1" min="0" /></div>
+        <div class="form-group">
+          <label><input type="checkbox" name="isRequired" value="true" /> Required Field</label>
+        </div>
+      </div>
+      <button type="submit" class="btn-gold">Add Custom Field</button>
+    </form>
+
+    <div th:if="${customFields != null && !customFields.isEmpty()}" style="margin-top: 1.25rem;">
+      <div class="timing-row" th:each="f : ${customFields}">
+        <div>
+          <strong th:text="${f.entityType + ' — ' + f.label + ' (' + f.fieldKey + ')'}">Field</strong>
+          <div class="timing-hours" th:text="${'Type: ' + f.dataType + ' | Required: ' + f.required + ' | Order: ' + f.sortOrder}">Meta</div>
+        </div>
+        <form th:action="@{/admin/fields/{id}/toggle(id=${f.id})}" method="post">
+          <button type="submit" class="btn-gold" th:text="${f.active ? 'Disable' : 'Enable'}">Toggle</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

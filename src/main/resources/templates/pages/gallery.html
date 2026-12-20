@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Photo Gallery</title></head>
+<body>
+<section th:fragment="content" layout:fragment="content">
+  <h2 class="section-heading">Temple Photo Gallery</h2>
+ 
+
+  <div class="cards-grid">
+    <article class="timings-card" th:each="p : ${photos}">
+      <div class="timings-header gallery-header">
+        <span th:text="${p.category}">TEMPLE</span>
+      </div>
+      <img class="gallery-photo" th:src="@{/media/gallery/{img}(img=${p.imageFilename})}" th:alt="${p.category}" />
+    </article>
+  </div>
+</section>
+</body>
+</html>

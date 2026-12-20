@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Darshan Timings</title></head>
+<body>
+<section th:fragment="content" layout:fragment="content">
+  <h2 class="section-heading">Darshan &amp; Temple Schedules</h2>
+  <p class="section-sub">Daily darshan slots and live temple schedules.</p>
+
+  <div class="timings-card">
+    <div class="timings-header"><span>Daily Darshan Timings</span></div>
+    <div class="timing-row" th:each="t : ${timings}">
+      <div>
+        <div class="timing-name" th:text="${t.title}">Dharma Darshan</div>
+        <div class="timing-hours" th:text="${t.scheduleText}">6:00 AM - 1:00 PM</div>
+      </div>
+      <span class="badge-open" th:text="${t.statusLabel}">Open</span>
+    </div>
+  </div>
+</section>
+</body>
+</html>

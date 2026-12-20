@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Room Accommodation</title></head>
+<body>
+<section th:fragment="content" layout:fragment="content">
+  <h2 class="section-heading">Pilgrim Guest House &amp; Room Accommodation</h2>
+  <p class="section-sub">Check monthly room availability below and submit a reservation request.</p>
+
+  <div class="cards-grid">
+    <article class="item-card" th:each="r : ${rooms}">
+      <img class="item-thumb"
+           th:src="${!r.imageFilename.isEmpty()} ? @{/media/rooms/{img}(img=${r.imageFilename})} : @{/images/default-card.svg}"
+           th:alt="${r.roomName}" />
+      <div class="item-body">
+        <div class="item-title" th:text="${r.roomName}">Room</div>
+        <div class="item-meta" th:text="${r.description}">Desc</div>
+        <div class="item-meta" th:text="'Max Guests: ' + ${r.capacity} + ' | Total Rooms: ' + ${r.totalRooms}">Capacity</div>
+        <div class="item-price" th:text="'₹ ' + ${r.tariffPerDayInr} + ' / night'">₹ 500</div>
+      </div>
+    </article>
+  </div>
+
+  <div class="calendar-panel">
+    <div class="calendar-header">
+      <a class="btn-gold" th:href="@{/rooms(year=${prevMonth.year}, month=${prevMonth.monthValue})}">&larr; Prev</a>
+      <h3 th:text="${currentMonth.month + ' ' + currentMonth.year}">DECEMBER 2026</h3>
+      <a class="btn-gold" th:href="@{/rooms(year=${nextMonth.year}, month=${nextMonth.monthValue})}">Next &rarr;</a>
+    </div>
+    <div class="calendar-grid">
+      <div th:each="d : ${calendarDays}" th:class="'cal-day cal-' + ${d.status}">
+        <strong th:text="${d.dayOfMonth}">1</strong>
+        <div th:text="${d.status}">AVAILABLE</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-panel">
+    <h3 class="section-heading">Request Room Accommodation</h3>
+    <form th:action="@{/rooms/book}" method="post">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="roomTypeId">Room Category</label>
+          <select id="roomTypeId" name="roomTypeId" required>
+            <option th:each="r : ${rooms}" th:value="${r.id}"
+                    th:text="${r.roomName + ' (₹ ' + r.tariffPerDayInr + '/night)'}"></option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="rName">Devotee Full Name</label>
+          <input id="rName" type="text" name="devoteeName" required maxlength="100" />
+        </div>
+        <div class="form-group">
+          <label for="rPhone">Mobile Number</label>
+          <input id="rPhone" type="tel" name="devoteePhone" required maxlength="15" />
+        </div>
+        <div class="form-group">
+          <label for="checkInDate">Check-In Date</label>
+          <input id="checkInDate" type="date" name="checkInDate" required />
+        </div>
+        <div class="form-group">
+          <label for="checkOutDate">Check-Out Date</label>
+          <input id="checkOutDate" type="date" name="checkOutDate" required />
+        </div>
+        <div class="form-group">
+          <label for="numRooms">Number of Rooms</label>
+          <input id="numRooms" type="number" name="numRooms" value="1" min="1" max="5" required />
+        </div>
+      </div>
+      <button type="submit" class="btn-gold">Submit Room Request</button>
+    </form>
+  </div>
+</section>
+</body>
+</html>

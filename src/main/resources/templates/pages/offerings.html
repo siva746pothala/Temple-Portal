@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title th:text="${pageTitle}">Sevas &amp; Homas</title></head>
+<body>
+<section th:fragment="content" layout:fragment="content">
+  <h2 class="section-heading" th:text="${pageTitle}">Sevas &amp; Poojas</h2>
+  <p class="section-sub">Submit your booking request below; official receipt is issued upon temple counter verification.</p>
+
+  <div class="cards-grid">
+    <article class="timings-card" th:each="o : ${offerings}">
+      <div class="timings-header gallery-header">
+        <span th:text="${o.name}">Seva</span>
+      </div>
+      <img class="item-thumb"
+           th:src="${!o.imageFilename.isEmpty()} ? @{/media/offerings/{img}(img=${o.imageFilename})} : @{/images/default-card.svg}"
+           th:alt="${o.name}" />
+      <div class="item-body">
+        <div class="item-meta" th:text="${o.description}">Description</div>
+        <div class="item-meta" th:text="'Schedule: ' + ${o.scheduleTime}">Schedule</div>
+        <div class="item-price" th:text="'₹ ' + ${o.amountInr}">₹ 120</div>
+      </div>
+    </article>
+  </div>
+
+  <div class="form-panel">
+    <h3 class="section-heading">Submit Seva / Homa Request</h3>
+    <form th:action="@{/offerings/book}" method="post">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="offeringId">Select Seva / Homa</label>
+          <select id="offeringId" name="offeringId" required>
+            <option th:each="o : ${offerings}" th:value="${o.id}"
+                    th:text="${o.name + ' (₹ ' + o.amountInr + ')'}"></option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="devoteeName">Devotee Full Name</label>
+          <input id="devoteeName" type="text" name="devoteeName" required maxlength="100" />
+        </div>
+        <div class="form-group">
+          <label for="gotra">Gotra (Optional)</label>
+          <input id="gotra" type="text" name="gotra" maxlength="60" />
+        </div>
+        <div class="form-group">
+          <label for="devoteePhone">Mobile Number</label>
+          <input id="devoteePhone" type="tel" name="devoteePhone" required maxlength="15" />
+        </div>
+        <div class="form-group">
+          <label for="scheduledDate">Pooja Date</label>
+          <input id="scheduledDate" type="date" name="scheduledDate" required />
+        </div>
+      </div>
+      <button type="submit" class="btn-gold">Submit Booking Request</button>
+    </form>
+  </div>
+</section>
+</body>
+</html>

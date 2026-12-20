@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Official Devotee Receipt</title></head>
+<body>
+<section th:fragment="content" layout:fragment="content">
+  <div class="timings-card">
+    <div class="timings-header">
+      <span>Temple Booking &amp; Receipt Reference — </span>
+      <span th:text="${receipt.receiptNumber}">SVT-2026</span>
+    </div>
+    <div class="timing-row">
+      <span class="timing-name">Category</span>
+      <span th:text="${receipt.category}">SEVA</span>
+    </div>
+    <div class="timing-row">
+      <span class="timing-name">Seva / Purpose</span>
+      <span th:text="${receipt.referenceItemName}">Offering</span>
+    </div>
+    <div class="timing-row">
+      <span class="timing-name">Devotee Name</span>
+      <span th:text="${receipt.devoteeName}">Name</span>
+    </div>
+    <div class="timing-row" th:if="${receipt.gotra != null && !receipt.gotra.isEmpty()}">
+      <span class="timing-name">Gotra</span>
+      <span th:text="${receipt.gotra}">Gotra</span>
+    </div>
+    <div class="timing-row">
+      <span class="timing-name">Scheduled Date</span>
+      <span th:text="${receipt.scheduledDate}">2026-12-01</span>
+    </div>
+    <div class="timing-row">
+      <span class="timing-name">Amount &amp; Status</span>
+      <strong th:text="'₹ ' + ${receipt.amountInr} + ' (' + ${receipt.paymentStatus} + ')'">₹ 120</strong>
+    </div>
+    <div class="timing-row" th:if="${receipt.paymentStatus == 'PAID'}">
+      <a class="btn-gold"
+         th:href="@{/receipts/download/{no}(no=${receipt.receiptNumber}, token=${receipt.accessToken})}">
+        Download Official PDF Receipt
+      </a>
+      <a class="btn-gold" th:href="@{/admin/dashboard}">&larr; Back to Dashboard</a>
+    </div>
+    <div class="timing-row" th:if="${receipt.paymentStatus != 'PAID'}">
+      <span>Show reference <strong th:text="${receipt.receiptNumber}">SVT</strong> at the Temple Counter. Once the administrator enters the received amount, refresh this page to download your official PDF receipt.</span>
+    </div>
+  </div>
+</section>
+</body>
+</html>

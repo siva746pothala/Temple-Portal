@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title layout:title-pattern="$CONTENT_TITLE" th:text="${site != null && site['temple_name'] != null ? site['temple_name'] : 'Temple Portal'}">Temple Portal</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" th:href="@{/css/app.css}" />
+</head>
+<body>
+
+  <header class="top-nav">
+    <div class="nav-container">
+      <a th:href="@{/}" class="brand">
+        <img th:if="${site != null && site['temple_logo_filename'] != null && !site['temple_logo_filename'].isEmpty()}"
+             th:src="@{/media/logo/{img}(img=${site['temple_logo_filename']})}"
+             alt="Temple Logo"
+             class="brand-logo" />
+        <svg th:unless="${site != null && site['temple_logo_filename'] != null && !site['temple_logo_filename'].isEmpty()}"
+             width="26" height="26" viewBox="0 0 24 24" fill="#E5A93B" aria-hidden="true">
+          <path d="M12 2L9 6h6l-3-4zm-4 5l-2 4h12l-2-4H8zm-3 5l-2 5h18l-2-5H5zm-2 6v4h6v-3h6v3h6v-4H3z"/>
+        </svg>
+        <span th:text="${site != null && site['temple_name'] != null ? site['temple_name'] : 'Sri Venkateswara Temple'}">Sri Venkateswara Temple</span>
+      </a>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a data-nav th:href="@{/}" th:classappend="${activeTab == 'home'} ? 'active'">Home</a></li>
+          <li><a data-nav th:href="@{/timings}" th:classappend="${activeTab == 'timings'} ? 'active'">Darshan Timings</a></li>
+          <li><a data-nav th:href="@{/sevas}" th:classappend="${activeTab == 'sevas'} ? 'active'">Sevas &amp; Poojas</a></li>
+          <li><a data-nav th:href="@{/homas}" th:classappend="${activeTab == 'homas'} ? 'active'">Homas</a></li>
+          <li><a data-nav th:href="@{/rooms}" th:classappend="${activeTab == 'rooms'} ? 'active'">Room Accommodation</a></li>
+          <li><a data-nav th:href="@{/donations}" th:classappend="${activeTab == 'donations'} ? 'active'">e-Hundi &amp; Donations</a></li>
+          <li><a data-nav th:href="@{/gallery}" th:classappend="${activeTab == 'gallery'} ? 'active'">Gallery</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="toran-strip"></div>
+  </header>
+
+  <div class="notice-bar" th:if="${!#lists.isEmpty(activeNotifications)}">
+    <strong th:text="${activeNotifications[0].title + ': '}">Notice: </strong>
+    <span th:text="${activeNotifications[0].message}">Announcement</span>
+  </div>
+
+  <main id="main-content" layout:fragment="content"></main>
+
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div>
+        <h4>Contact</h4>
+        <p th:text="${site != null && site['temple_name'] != null ? site['temple_name'] : 'Sri Venkateswara Temple'}">Sri Venkateswara Temple</p>
+        <p th:text="${site != null && site['temple_address'] != null ? site['temple_address'] : 'Temple Road, Hyderabad'}">Temple Road, Hyderabad</p>
+        <p th:text="${site != null && site['temple_phone'] != null ? site['temple_phone'] : ''}">+91 40 2345 6789</p>
+      </div>
+      <div>
+        <h4>Quick Links</h4>
+        <a th:href="@{/}">Home</a>
+        <a th:href="@{/sevas}">Sevas &amp; Poojas</a>
+        <a th:href="@{/homas}">Homas</a>
+        <a th:href="@{/rooms}">Room Accommodation</a>
+        <a th:href="@{/donations}">e-Hundi &amp; Donations</a>
+      </div>
+      <div>
+        <h4>Temple Administration</h4>
+        <a th:href="@{/admin/dashboard}">Trustee / Counter Login</a>
+      </div>
+    </div>
+  </footer>
+
+  <script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>
