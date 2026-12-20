@@ -1,3 +1,16 @@
 Public Temple Portal: http://localhost:8080/
 Admin Login: http://localhost:8080/admin/login
 Admin Dashboard: http://localhost:8080/admin/dashboard
+
+
+CREATE DATABASE temple_db;
+
+CREATE SCHEMA IF NOT EXISTS temple_schema;
+
+CREATE USER temple_user WITH PASSWORD 'your_custom_password';
+GRANT ALL PRIVILEGES ON DATABASE temple_db TO temple_user;
+ALTER DATABASE temple_db OWNER TO temple_user;
+
+ALTER USER temple_user WITH PASSWORD 'your_actual_password';
+
+
